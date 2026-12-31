@@ -1,0 +1,29 @@
+{
+  admin off
+  auto_https off
+}
+:{$PORT:10000} {
+  header {
+    X-Content-Type-Options nosniff
+    Referrer-Policy strict-origin-when-cross-origin
+    X-Frame-Options DENY
+  }
+  handle /ready {
+    rewrite * /api/auth/societies
+    reverse_proxy 127.0.0.1:8080 {
+      header_up X-Forwarded-Proto https
+    }
+  }
+  @backend path /api /api/* /ws /ws/*
+  handle @backend {
+    reverse_proxy 127.0.0.1:8080 {
+      header_up X-Forwarded-Proto https
+    }
+  }
+  handle {
+    root * /srv
+    try_files {path} /index.html
+    header Cache-Control "no-cache"
+    file_server
+  }
+}

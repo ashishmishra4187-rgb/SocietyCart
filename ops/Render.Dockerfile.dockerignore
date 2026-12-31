@@ -1,0 +1,15 @@
+**
+!frontend/
+!frontend/**
+frontend/node_modules/
+frontend/dist/
+frontend/mobile/
+frontend/.env*
+frontend/**/*.local
+!backend/
+!backend/pom.xml
+!backend/src/
+!backend/src/**
+!ops/
+!ops/Render.Caddyfile
+!ops/render.sh

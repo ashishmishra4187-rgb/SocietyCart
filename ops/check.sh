@@ -9,7 +9,7 @@ dc() { docker compose -p societycart-ci -f production.yaml "$@"; }
 dc up -d
 trap 'dc down -v' EXIT
 curl -kfsS --retry 35 --retry-all-errors --retry-delay 3 https://localhost/ready -o /tmp/ready || { dc logs --tail 40 api; exit 1; }
-grep -Eq '^\[\]$' /tmp/ready
+jq -e '. == []' /tmp/ready
 curl -kfsS https://localhost/ | grep -qi '<html'
 curl -kfsS https://localhost/api/auth/societies >/dev/null
 touch production.env

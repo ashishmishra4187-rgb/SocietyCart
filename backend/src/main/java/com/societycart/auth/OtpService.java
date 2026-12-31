@@ -100,6 +100,12 @@ public class OtpService {
         return code;
     }
 
+    void discardUndelivered(String phone, String code) {
+        byte[] failed = digest(phone,code);
+        challenges.computeIfPresent(phone,(key,current) ->
+                MessageDigest.isEqual(current.digest(),failed) ? null : current);
+    }
+
     /** Checks a code. A correct code is consumed; wrong guesses are counted and eventually lock the challenge. */
     public VerifyResult verify(String phone, String code) {
         Instant now = clock.instant();

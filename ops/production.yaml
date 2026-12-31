@@ -31,6 +31,8 @@ services:
       SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:?required}
       OTP_GATEWAY_URL: ${OTP_GATEWAY_URL:?required}
       OTP_GATEWAY_TOKEN: ${OTP_GATEWAY_TOKEN:?required}
+      SUPPLIER_URL: ${SUPPLIER_URL:-}
+      SUPPLIER_TOKEN: ${SUPPLIER_TOKEN:-}
       ADMIN_SIGNUP_CODE: ${ADMIN_SIGNUP_CODE:-}
   web:
     image: societycart-web:${RELEASE:?required}

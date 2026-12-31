@@ -14,4 +14,8 @@ Before upgrades run the backup manually. Test a restore into an empty, isolated 
 
 ## First society
 
-Production starts without demo records. Use psql -f ops/onboard.sql from a trusted workstation connected to the database. Verify the contact before granting any shopkeeper role. Supplier fulfillment remains manual.
+Production starts without demo records. Use psql -f ops/onboard.sql from a trusted workstation connected to the database. Verify the contact before granting any shopkeeper role. Run shopkeeper.sql with psql after verifying the resident and their society. Check exactly one row changed and ask them to sign in again. Existing databases retain their historical records. Use a fresh database for production.
+
+## Supplier contract
+
+Dispatch is blocked until SUPPLIER_URL and SUPPLIER_TOKEN are configured. Use an authorized HTTPS receiver accepting bearer-authenticated JSON with poolId, societyId, address, productId, unit, quantity, unitPrice and purchaseOrderNumber. It must deduplicate by the pool UUID in Idempotency-Key and return 200 or 201 on confirmed acceptance including replays. On timeout, reconcile by this same ID before retrying. A remote acceptance and local database commit cannot be atomic. Test with a sandbox supplier before launch.

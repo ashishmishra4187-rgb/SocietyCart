@@ -125,7 +125,12 @@ public class AuthService {
             throw new TooManyRequestsException(
                     "Please wait " + e.retryAfterSeconds() + "s before requesting another code.", e.retryAfterSeconds());
         }
-        otpSender.send(phone, code);
+        try {
+            otpSender.send(phone, code);
+        } catch (GatewayOtpSender.Unavailable failure) {
+            otpService.discardUndelivered(phone, code);
+            throw failure;
+        }
         log.debug("OTP sent to {}", ResidentService.mask(phone));
     }
 

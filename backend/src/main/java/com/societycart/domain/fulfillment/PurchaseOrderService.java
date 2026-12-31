@@ -11,10 +11,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
 /**
  * Wholesale & Supplier Integration Service.
@@ -23,6 +21,11 @@ import java.util.UUID;
  */
 @Service
 public class PurchaseOrderService {
+    private final SupplierGateway gateway;
+
+    public PurchaseOrderService(SupplierGateway gateway) {
+        this.gateway = gateway;
+    }
 
     private static final Logger log = LoggerFactory.getLogger(PurchaseOrderService.class);
 
@@ -38,10 +41,7 @@ public class PurchaseOrderService {
         BigDecimal wholesaleUnitCost = poolWindow.getCurrentUnitPrice();
         BigDecimal totalWholesaleAmount = wholesaleUnitCost.multiply(BigDecimal.valueOf(totalUnits));
 
-        String poNumber = String.format("PO-%s-%s-%s",
-                poolWindow.getSociety().getSocietyCode(),
-                LocalDate.now().toString().replace("-", ""),
-                UUID.randomUUID().toString().substring(0, 6).toUpperCase());
+        String poNumber = "PO-" + poolWindow.getId();
 
         List<SupplierPOPayload.ResidentDistributionSlip> distributionSlips = new ArrayList<>();
         if (poolWindow.getOrders() != null) {
@@ -82,20 +82,7 @@ public class PurchaseOrderService {
                 distributionSlips
         );
 
-        // Forward to Supplier Integration (Simulating Wholesaler Gateway/EDI dispatch)
-        dispatchToWholesalerChannel(poPayload);
-
+        gateway.dispatch(poPayload);
         return poPayload;
-    }
-
-    private void dispatchToWholesalerChannel(SupplierPOPayload poPayload) {
-        log.info("================================================================================");
-        log.info("[WHOLESALE DISPATCH] Forwarding PO {} to Regional Distributor Hub", poPayload.purchaseOrderNumber());
-        log.info("Destination Hub: {} ({})", poPayload.societyName(), poPayload.societyAddress());
-        log.info("Delivery Note  : {}", poPayload.deliveryGateNote());
-        log.info("Product        : {} x {} {}", poPayload.productName(), poPayload.totalBulkUnits(), poPayload.unit());
-        log.info("Total Bulk Cost: ₹{}", poPayload.totalWholesaleAmount());
-        log.info("Packing Slips  : {} individual flat distributions", poPayload.packingSlips().size());
-        log.info("================================================================================");
     }
 }

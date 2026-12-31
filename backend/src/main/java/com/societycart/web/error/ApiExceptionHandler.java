@@ -97,6 +97,11 @@ public class ApiExceptionHandler {
         return build(HttpStatus.SERVICE_UNAVAILABLE, "Code delivery unavailable. Try again after the resend cooldown.");
     }
 
+    @ExceptionHandler(com.societycart.domain.fulfillment.SupplierGateway.Unavailable.class)
+    public ResponseEntity<ErrorResponse> supplierFailure() {
+        return build(HttpStatus.SERVICE_UNAVAILABLE, "Supplier confirmation unavailable. Check the purchase order before retrying.");
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> unexpected(Exception e) {
         // Let Spring Security turn this into a 403 instead of swallowing it as a 500.

@@ -7,3 +7,9 @@ Thumbs.db
 
 # Logs & Temp
 *.log
+ops/production.env
+ops/backups/
+*.dump
+*.pem
+*.key
+*.env.local

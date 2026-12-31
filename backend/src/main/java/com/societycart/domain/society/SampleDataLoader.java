@@ -23,6 +23,7 @@ import java.util.UUID;
  * Automatically seeds initial demo societies, active pooling windows,
  * dynamic tiered pricing, and sample orders if database is fresh.
  */
+@org.springframework.context.annotation.Profile("!prod")
 @Component
 @Order(1)
 public class SampleDataLoader implements CommandLineRunner {

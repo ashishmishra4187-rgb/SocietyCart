@@ -1,0 +1,3 @@
+FROM caddy:2-alpine
+COPY ops/Caddyfile /etc/caddy/Caddyfile
+COPY frontend/dist/ /srv/

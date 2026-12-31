@@ -1,0 +1,8 @@
+*
+!ops/
+ops/*
+!ops/Caddyfile
+!frontend/
+frontend/*
+!frontend/dist/
+!frontend/dist/**

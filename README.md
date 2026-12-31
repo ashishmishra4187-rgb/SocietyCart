@@ -73,3 +73,7 @@ npm run build
 ## Sample product photography
 
 The two branded demo listings use pack photographs from [BigBasket's Aashirvaad 10 kg listing](https://www.bigbasket.com/pd/126906/aashirvaad-atta-whole-wheat-10-kg-pouch/) and [Fortune's Sunlite product page](https://www.fortunefoods.com/oil/fortune-sunlite-sunflower-oil/). Societies can supply their own catalogue photo when adding or editing a product.
+
+## Production hosting
+
+See the [HTTPS deployment and recovery runbook](ops/README.md) for the single-server release workflow, gateway configuration and backup schedule.

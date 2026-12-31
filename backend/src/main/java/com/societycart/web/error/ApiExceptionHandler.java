@@ -92,6 +92,11 @@ public class ApiExceptionHandler {
         return build(HttpStatus.CONFLICT, "That changed while you were ordering. Please try again.");
     }
 
+    @ExceptionHandler(com.societycart.auth.GatewayOtpSender.Unavailable.class)
+    public ResponseEntity<ErrorResponse> gatewayFailure() {
+        return build(HttpStatus.SERVICE_UNAVAILABLE, "Code delivery unavailable. Try again after the resend cooldown.");
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> unexpected(Exception e) {
         // Let Spring Security turn this into a 403 instead of swallowing it as a 500.

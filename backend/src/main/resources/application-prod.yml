@@ -1,0 +1,16 @@
+server:
+  forward-headers-strategy: framework
+  servlet:
+    session:
+      cookie:
+        secure: true
+spring:
+  datasource:
+    url: ${SPRING_DATASOURCE_URL}
+    username: ${SPRING_DATASOURCE_USERNAME}
+    password: ${SPRING_DATASOURCE_PASSWORD}
+societycart:
+  cors:
+    allowed-origins: ${SOCIETYCART_ALLOWED_ORIGINS}
+  auth:
+    admin-signup-code: ${ADMIN_SIGNUP_CODE:}

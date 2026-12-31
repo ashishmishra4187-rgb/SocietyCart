@@ -271,6 +271,26 @@ class ApiFlowIntegrationTest {
 
     @Test
     @DisplayName("Join, retry safely, refuse a second join, list orders, then cancel")
+    void concurrentCheckout() throws Exception {
+        Browser first = signIn("9864411271");
+        Browser second = signIn("9864411272");
+        JsonNode pool = firstOpenPool(first);
+        String path = "/api/pools/" + pool.get("poolWindowId").asText() + "/orders";
+        var barrier = new java.util.concurrent.CyclicBarrier(2);
+        try (var executor = java.util.concurrent.Executors.newFixedThreadPool(2)) {
+            var jobs = java.util.List.of(first,second).stream().map(b -> executor.submit(() -> {
+                barrier.await(10, java.util.concurrent.TimeUnit.SECONDS);
+                return mvc.perform(b.with(post(path).header("Idempotency-Key", java.util.UUID.randomUUID().toString())
+                        .contentType(MediaType.APPLICATION_JSON).content(joinBody(pool, 1)),true))
+                        .andReturn().getResponse().getStatus();
+            })).toList();
+            for (var job : jobs) org.junit.jupiter.api.Assertions.assertEquals(200,job.get(20,java.util.concurrent.TimeUnit.SECONDS).intValue());
+        }
+        org.junit.jupiter.api.Assertions.assertEquals(pool.get("aggregateQuantity").asInt()+2,
+                firstOpenPool(first).get("aggregateQuantity").asInt());
+    }
+
+    @Test
     void residentJourney() throws Exception {
         Browser b = signIn("9844444444");
         JsonNode pool = firstOpenPool(b);

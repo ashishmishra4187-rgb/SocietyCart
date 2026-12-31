@@ -1,0 +1,46 @@
+name: societycart
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: societycart
+      POSTGRES_DB: societycart
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?required}
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "societycart", "-d", "societycart"]
+      interval: 5s
+      timeout: 4s
+      retries: 30
+  api:
+    image: societycart-api:${RELEASE:?required}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      SERVER_FORWARD_HEADERS_STRATEGY: framework
+      SOCIETYCART_ALLOWED_ORIGINS: https://${SITE_HOST:?required}
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/societycart
+      SPRING_DATASOURCE_USERNAME: societycart
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:?required}
+      OTP_GATEWAY_URL: ${OTP_GATEWAY_URL:?required}
+      OTP_GATEWAY_TOKEN: ${OTP_GATEWAY_TOKEN:?required}
+      ADMIN_SIGNUP_CODE: ${ADMIN_SIGNUP_CODE:-}
+  web:
+    image: societycart-web:${RELEASE:?required}
+    restart: unless-stopped
+    environment:
+      SITE_HOST: ${SITE_HOST:?required}
+    ports: ["80:80", "443:443"]
+    volumes:
+      - certs:/data
+    depends_on: [api]
+volumes:
+  database:
+  certs:

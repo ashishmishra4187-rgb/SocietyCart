@@ -1,3 +1,4 @@
+import { SecurityPanel } from './SecurityPanel';
 import { ShopkeeperDispatch } from '../components/ShopkeeperDispatch';
 import { displayLabel } from '../lib/displayLabel';
 import React, { useEffect, useState } from 'react';
@@ -190,6 +191,7 @@ export const ProfilePage: React.FC = () => {
       </section>
 
       <div className="pt-2 text-center">
+        <SecurityPanel signedOut={logout} />
         <button type="button" onClick={logout} className="text-xs font-semibold text-red-700 hover:text-red-800 hover:underline py-2 px-4 rounded-xl transition-colors">
           Log out
         </button>

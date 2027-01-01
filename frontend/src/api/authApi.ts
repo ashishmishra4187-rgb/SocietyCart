@@ -1,3 +1,4 @@
+import { withAdminFactor } from './adminFactor';
 import axiosClient from './axiosClient';
 import type { ResidentProfile, ResidentRole, SocietyOption } from '../types';
 
@@ -44,8 +45,8 @@ export const getSignupSocieties = async (): Promise<SocietyOption[]> => {
 };
 
 export const verifyOtp = async (phone: string, otp: string): Promise<VerifyResponse> => {
-  const { data } = await axiosClient.post<VerifyResponse>('/api/auth/verify', { phone, otp });
-  return data;
+  return withAdminFactor<VerifyResponse>(headers =>
+    axiosClient.post('/api/auth/verify', { phone, otp }, { headers, timeout: 180000 }));
 };
 
 export const logoutRequest = async (): Promise<void> => {

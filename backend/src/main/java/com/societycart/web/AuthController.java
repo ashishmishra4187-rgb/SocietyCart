@@ -38,6 +38,12 @@ import java.util.List;
 @RequestMapping("/api/auth")
 public class AuthController {
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.societycart.config.AdminFactor factor;
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.societycart.config.LoginHistory history;
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.societycart.config.ResidentSessions sessions;
     private final AuthService authService;
     private final ResidentService residentService;
     private final SecurityContextRepository securityContextRepository;
@@ -73,12 +79,26 @@ public class AuthController {
     }
 
     @PostMapping("/verify")
-    public VerifyResponse verify(@Valid @RequestBody VerifyOtpRequest body,
+    public Object verify(@Valid @RequestBody VerifyOtpRequest body,
                                  HttpServletRequest request,
                                  HttpServletResponse response) {
-        AuthService.AuthResult result = authService.verify(body.phone(), body.otp());
+        String ticket = request.getHeader("X-MFA-Ticket");
+        AuthService.AuthResult result = ticket == null ? authService.verify(body.phone(), body.otp())
+                : new AuthService.AuthResult(residentService.requireActive(factor.owner(ticket)), false);
         Resident resident = result.resident();
+        if (ticket != null && !resident.isAdmin()) throw new com.societycart.common.ApiExceptions.UnauthorizedException("Sign in again.");
+        if (resident.isAdmin() && factor.required()) {
+            try {
+                var next = factor.check(resident.getId(), request);
+                if (next != null) return next;
+            } catch (org.springframework.web.server.ResponseStatusException failure) {
+                throw new com.societycart.common.ApiExceptions.UnauthorizedException("Verification failed. Sign in again.");
+            }
+        }
+        history.record(resident.getId());
+        if (resident.isAdmin()) sessions.revoke(resident.getId());
         establishSession(resident, request, response);
+        sessions.track(request.getSession(), resident.getId());
         return new VerifyResponse(
                 resident.getId(),
                 resident.getSociety().getId(),
@@ -86,6 +106,18 @@ public class AuthController {
                 resident.getRole().name(),
                 resident.getName() == null ? "" : resident.getName(),
                 result.newAccount());
+    }
+
+    @GetMapping("/history")
+    public List<Long> history(Authentication authentication) {
+        return history.list(((AuthenticatedResident)authentication.getPrincipal()).residentId());
+    }
+
+    @PostMapping("/logout-all")
+    public ResponseEntity<Void> revokeAll(Authentication authentication) {
+        sessions.revoke(((AuthenticatedResident)authentication.getPrincipal()).residentId());
+        SecurityContextHolder.clearContext();
+        return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/logout")

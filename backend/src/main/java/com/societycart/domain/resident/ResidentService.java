@@ -27,6 +27,10 @@ public class ResidentService {
         this.societyRepository = societyRepository;
     }
 
+    public Optional<Resident> findByEmail(String email) {
+        return residentRepository.findByEmail(email);
+    }
+
     public Optional<Resident> findByPhone(String phone) {
         return residentRepository.findByPhone(phone);
     }
@@ -54,7 +58,13 @@ public class ResidentService {
     /** Creates the account once the phone has been proven with an OTP. */
     @Transactional
     public Resident createResident(String phone, String name, Society society, String flatNumber, Resident.Role role) {
+        return createResident(phone, name, society, flatNumber, role, null);
+    }
+
+    @Transactional
+    public Resident createResident(String phone, String name, Society society, String flatNumber, Resident.Role role, String email) {
         Resident resident = new Resident(null, society, phone, name, flatNumber, role);
+        resident.setEmail(email);
         log.info("Created {} account {} in society {}", role, mask(phone), society.getName());
         return residentRepository.save(resident);
     }

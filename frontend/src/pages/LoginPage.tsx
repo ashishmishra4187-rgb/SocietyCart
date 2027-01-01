@@ -55,6 +55,8 @@ export const LoginPage: React.FC<{ initialMode?: Mode }> = ({ initialMode = 'sig
   useDocumentTitle(mode === 'signin' ? 'Sign in' : 'Create account');
 
   // shared + sign-up fields
+  const emailMode = import.meta.env.VITE_EMAIL_OTP === 'true';
+  const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [name, setName] = useState('');
   const [societyId, setSocietyId] = useState('');
@@ -104,11 +106,14 @@ export const LoginPage: React.FC<{ initialMode?: Mode }> = ({ initialMode = 'sig
     societyId !== '' &&
     isValidFlat(flatNumber) &&
     (accountType === 'RESIDENT' || adminCode.trim().length > 0);
-  const canSubmit = mode === 'signin' ? phoneValid : signupValid;
+  const login = emailMode ? email.trim().toLowerCase() : phone;
+  const validLogin = emailMode ? /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(login) : phoneValid;
+  const canSubmit = validLogin && (mode === 'signin' || signupValid);
   const sending = requestOtp.isPending || signup.isPending;
 
   const signupPayload = (): SignupPayload => ({
     phone,
+    ...(emailMode ? { email: login } : {}),
     name: name.trim(),
     societyId,
     flatNumber: flatNumber.trim(),
@@ -128,7 +133,7 @@ export const LoginPage: React.FC<{ initialMode?: Mode }> = ({ initialMode = 'sig
     clearError();
 
     if (mode === 'signin') {
-      requestOtp.mutate(phone, {
+      requestOtp.mutate(login, {
         onSuccess: goToOtp,
         onError: (err) => {
           setErrorMsg(getErrorMessage(err, 'Could not send the OTP. Please try again.'));
@@ -149,14 +154,14 @@ export const LoginPage: React.FC<{ initialMode?: Mode }> = ({ initialMode = 'sig
   const resend = () => {
     clearError();
     const done = { onSuccess: () => setResendTimer(RESEND_SECONDS), onError: (err: unknown) => setErrorMsg(getErrorMessage(err, 'Could not resend the OTP.')) };
-    if (mode === 'signin') requestOtp.mutate(phone, done);
+    if (mode === 'signin') requestOtp.mutate(login, done);
     else signup.mutate(signupPayload(), done);
   };
 
   const verify = (code: string) => {
     clearError();
     verifyOtp.mutate(
-      { phone, otp: code },
+      { phone: login, otp: code },
       {
         onError: (err) => {
           setErrorMsg(getErrorMessage(err, 'That code is not valid. Please try again.'));
@@ -198,7 +203,7 @@ export const LoginPage: React.FC<{ initialMode?: Mode }> = ({ initialMode = 'sig
 
         {step === 'otp' ? (
           <OtpStep
-            phone={phone}
+            phone={login}
             errorMsg={errorMsg}
             onClearError={clearError}
             verifying={verifyOtp.isPending}
@@ -263,7 +268,16 @@ export const LoginPage: React.FC<{ initialMode?: Mode }> = ({ initialMode = 'sig
               </>
             )}
 
-            <div>
+            {emailMode && (
+              <div>
+                <label htmlFor="email" className={label}>Email address</label>
+                <input id="email" type="email" autoComplete="email" required maxLength={254}
+                  className={field} value={email} onChange={(event) => { setEmail(event.target.value); clearError(); }} />
+                <p className="mt-2 text-xs text-neutral-600">We’ll email you a six-digit sign-in code.</p>
+              </div>
+            )}
+
+            {(!emailMode || mode === 'signup') && <div>
               <label htmlFor="phone" className={label}>Mobile number</label>
               <PhoneInput
                 value={phone}
@@ -273,12 +287,12 @@ export const LoginPage: React.FC<{ initialMode?: Mode }> = ({ initialMode = 'sig
                 invalid={phone.length === 10 && !phoneValid}
               />
               <p id="phone-hint" className="mt-2 text-xs text-neutral-600">
-                {mode === 'signin' ? 'We will send a OTP to this number.' : 'We will verify this number with a OTP.'}
+                {emailMode ? 'For delivery updates only.' : mode === 'signin' ? 'We will send a OTP to this number.' : 'We will verify this number with a OTP.'}
               </p>
               <p id="phone-error" role="alert" className="mt-2 text-xs font-medium text-red-700 empty:hidden">
                 {phone.length === 10 && !phoneValid ? 'Enter a valid 10-digit Indian mobile number.' : ''}
               </p>
-            </div>
+            </div>}
 
             {mode === 'signup' && (
               <>

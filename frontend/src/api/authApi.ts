@@ -15,6 +15,7 @@ export interface VerifyResponse {
 
 export interface SignupPayload {
   phone: string;
+  email?: string;
   name: string;
   societyId: string;
   flatNumber: string;

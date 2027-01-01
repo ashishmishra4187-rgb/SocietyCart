@@ -18,7 +18,10 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public class PendingRegistrations {
 
-    public record Registration(String name, UUID societyId, String flatNumber, String role) {
+    public record Registration(String name, UUID societyId, String flatNumber, String role, String contact) {
+        public Registration(String name, UUID societyId, String flatNumber, String role) {
+            this(name, societyId, flatNumber, role, null);
+        }
     }
 
     private record Entry(Registration registration, Instant expiresAt) {

@@ -31,6 +31,10 @@ public record SignupRequest(
 
         /** Only needed for SOCIETY_ADMIN. Issued to society administrators by the platform. */
         @Size(max = 100)
-        String adminCode
+        String adminCode,
+        @jakarta.validation.constraints.Email @Size(max = 254) String email
 ) {
+    public SignupRequest(String phone, String name, UUID societyId, String flatNumber, String role, String adminCode) {
+        this(phone, name, societyId, flatNumber, role, adminCode, null);
+    }
 }

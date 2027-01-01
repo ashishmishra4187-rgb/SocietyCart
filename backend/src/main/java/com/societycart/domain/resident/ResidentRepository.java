@@ -9,5 +9,6 @@ import java.util.UUID;
 @Repository
 public interface ResidentRepository extends JpaRepository<Resident, UUID> {
 
+    Optional<Resident> findByEmail(String email);
     Optional<Resident> findByPhone(String phone);
 }

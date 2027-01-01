@@ -53,10 +53,26 @@ public class AuthService {
         this.adminSignupCode = adminSignupCode == null ? "" : adminSignupCode.trim();
     }
 
+    private boolean emailMode() {
+        return otpSender instanceof GatewayOtpSender gateway && gateway.usesEmail();
+    }
+
+    private String identity(String input) {
+        String key = input == null ? "" : input.strip().toLowerCase(java.util.Locale.ROOT);
+        if (emailMode() ? !key.matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+") : !key.matches("[6-9][0-9]{9}"))
+            throw new IllegalArgumentException(emailMode() ? "Enter a valid email address." : "Enter a valid mobile number.");
+        return key;
+    }
+
+    private java.util.Optional<Resident> account(String key) {
+        return emailMode() ? residentService.findByEmail(key) : residentService.findByPhone(key);
+    }
+
     /** Sign in, step 1: send a code to a number that already has an account. */
-    public void requestLoginOtp(String phone) {
-        Resident resident = residentService.findByPhone(phone)
-                .orElseThrow(() -> new NoSuchElementException("No account found for this number. Please create an account."));
+    public void requestLoginOtp(String input) {
+        String phone = identity(input);
+        Resident resident = account(phone)
+                .orElseThrow(() -> new NoSuchElementException("No account found for these details. Please create an account."));
         if (!resident.isActive()) {
             throw new ForbiddenException("This account has been deactivated. Please contact your society admin.");
         }
@@ -65,9 +81,9 @@ public class AuthService {
 
     /** Sign up, step 1: validate, remember the details, and send a code. No account exists yet. */
     public void startSignup(SignupRequest request) {
-        String phone = request.phone();
-        if (residentService.findByPhone(phone).isPresent()) {
-            throw new ConflictException("An account already exists for this number. Please sign in instead.");
+        String phone = identity(emailMode() ? request.email() : request.phone());
+        if (account(phone).isPresent() || (emailMode() && residentService.findByPhone(request.phone()).isPresent())) {
+            throw new ConflictException("An account already exists for these details. Please sign in instead.");
         }
         Society society = residentService.requireSociety(request.societyId());
 
@@ -86,12 +102,15 @@ public class AuthService {
                 request.name().trim().replaceAll("\\s+", " "),
                 society.getId(),
                 request.flatNumber().trim(),
-                request.role()));
+                request.role(), request.phone()));
     }
 
     /** Step 2 for both flows: check the code, then sign in (creating the account first for a new sign-up). */
-    public AuthResult verify(String phone, String code) {
-        OtpService.VerifyResult result = otpService.verify(phone, code);
+    public AuthResult verify(String input, String code) {
+        String phone = identity(input);
+        OtpService.VerifyResult result = emailMode()
+                ? otpService.verify(phone, code, () -> ((GatewayOtpSender) otpSender).verifyEmail(phone, code))
+                : otpService.verify(phone, code);
         switch (result) {
             case OK:
                 break;
@@ -101,7 +120,7 @@ public class AuthService {
                 throw new UnauthorizedException(GENERIC_INVALID);
         }
 
-        Resident existing = residentService.findByPhone(phone).orElse(null);
+        Resident existing = account(phone).orElse(null);
         if (existing != null) {
             if (!existing.isActive()) {
                 throw new UnauthorizedException(GENERIC_INVALID);
@@ -112,7 +131,9 @@ public class AuthService {
         PendingRegistrations.Registration registration = pendingRegistrations.take(phone)
                 .orElseThrow(() -> new UnauthorizedException(GENERIC_INVALID));
         Society society = residentService.requireSociety(registration.societyId());
-        Resident created = residentService.createResident(
+        Resident created = emailMode() ? residentService.createResident(
+                registration.contact(), registration.name(), society, registration.flatNumber(),
+                Resident.Role.valueOf(registration.role()), phone) : residentService.createResident(
                 phone, registration.name(), society, registration.flatNumber(), Resident.Role.valueOf(registration.role()));
         return new AuthResult(created, true);
     }
@@ -131,7 +152,7 @@ public class AuthService {
             otpService.discardUndelivered(phone, code);
             throw failure;
         }
-        log.debug("OTP sent to {}", ResidentService.mask(phone));
+        log.debug("OTP challenge sent");
     }
 
     private static boolean constantTimeEquals(String expected, String actual) {

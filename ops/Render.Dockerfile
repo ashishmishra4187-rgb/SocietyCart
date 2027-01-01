@@ -3,7 +3,7 @@ WORKDIR /client
 COPY frontend/package*.json ./
 RUN npm ci --no-audit --no-fund
 COPY frontend/ .
-RUN npm run build
+RUN VITE_EMAIL_OTP=true npm run build
 
 FROM maven:3.9-eclipse-temurin-21 AS backend
 WORKDIR /backend

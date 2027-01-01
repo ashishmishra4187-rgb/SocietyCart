@@ -16,7 +16,5 @@ services:
         sync: false
       - key: OTP_GATEWAY_URL
         sync: false
-      - key: OTP_GATEWAY_TOKEN
-        sync: false
       - key: ADMIN_SIGNUP_CODE
         generateValue: true

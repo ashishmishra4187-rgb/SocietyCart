@@ -111,7 +111,7 @@ export const OtpStep: React.FC<OtpStepProps> = ({
     >
       <fieldset>
         <legend className="text-sm text-neutral-700 text-center mb-6 w-full">
-          Enter the 6-digit code sent to <span className="font-semibold text-neutral-900">+91 {phone}</span>
+          Enter the 6-digit code sent to <span className="font-semibold text-neutral-900">{phone.includes('@') ? phone : '+91 ' + phone}</span>
         </legend>
         <div className="flex justify-between gap-2">
           {otp.map((digit, idx) => (
@@ -157,7 +157,7 @@ export const OtpStep: React.FC<OtpStepProps> = ({
 
       <div className="flex items-center justify-between text-xs pt-1 border-t border-neutral-100">
         <button type="button" onClick={onChangeNumber} className="font-medium text-neutral-700 hover:text-neutral-900 underline rounded p-1">
-          Change number
+          Change {phone.includes('@') ? 'email' : 'number'}
         </button>
         {resendIn > 0 ? (
           <span className="text-neutral-600">Resend in {resendIn}s</span>

@@ -13,3 +13,12 @@ ops/backups/
 *.pem
 *.key
 *.env.local
+**/.env
+**/.env.*
+**/*.env
+!**/.env.example
+**/.mail-auth
+**/.scrape-key
+*.pfx
+*.keystore
+*.sql.gz

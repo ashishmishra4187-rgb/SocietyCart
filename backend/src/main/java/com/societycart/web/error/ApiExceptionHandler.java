@@ -43,7 +43,9 @@ public class ApiExceptionHandler {
     @ExceptionHandler({IllegalArgumentException.class, HttpMessageNotReadableException.class,
             MissingServletRequestParameterException.class, HandlerMethodValidationException.class})
     public ResponseEntity<ErrorResponse> badRequest(Exception e) {
-        String message = e instanceof IllegalArgumentException ? e.getMessage() : "Malformed or incomplete request.";
+        String message = e instanceof IllegalArgumentException && e.getStackTrace().length > 0
+                && e.getStackTrace()[0].getClassName().startsWith("com.societycart.")
+                ? e.getMessage() : "Malformed or incomplete request.";
         return build(HttpStatus.BAD_REQUEST, message);
     }
 
@@ -88,7 +90,7 @@ public class ApiExceptionHandler {
     @ExceptionHandler({ObjectOptimisticLockingFailureException.class, PessimisticLockingFailureException.class,
             DataIntegrityViolationException.class})
     public ResponseEntity<ErrorResponse> contention(Exception e) {
-        log.warn("Write conflict: {}", e.getMessage());
+        log.warn("Write conflict: {}", e.getClass().getSimpleName());
         return build(HttpStatus.CONFLICT, "That changed while you were ordering. Please try again.");
     }
 
@@ -114,7 +116,7 @@ public class ApiExceptionHandler {
             return build(status == null ? HttpStatus.INTERNAL_SERVER_ERROR : status,
                     status != null && status.is4xxClientError() ? status.getReasonPhrase() : "Something went wrong on our side.");
         }
-        log.error("Unhandled error", e);
+        log.error("Unhandled request error: {}", e.getClass().getSimpleName());
         return build(HttpStatus.INTERNAL_SERVER_ERROR, "Something went wrong on our side. Please try again.");
     }
 

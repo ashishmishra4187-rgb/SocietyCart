@@ -4,6 +4,10 @@
 }
 :{$PORT:10000} {
   header {
+    -Server
+    Strict-Transport-Security "max-age=31536000"
+    Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' wss://{host} https://photon.komoot.io https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://nominatim.openstreetmap.org; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests"
+    Permissions-Policy "camera=(), microphone=(), payment=()"
     X-Content-Type-Options nosniff
     Referrer-Policy strict-origin-when-cross-origin
     X-Frame-Options DENY
@@ -15,7 +19,12 @@
     }
   }
   @backend path /api /api/* /ws /ws/*
+  @auth path /api/auth/*
+  request_body @auth {
+    max_size 32KB
+  }
   handle @backend {
+    header Cache-Control "no-store"
     reverse_proxy 127.0.0.1:8080 {
       header_up X-Forwarded-Proto https
     }

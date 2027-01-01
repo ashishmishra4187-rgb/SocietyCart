@@ -60,7 +60,7 @@ public class AuthService {
     private String identity(String input) {
         String key = input == null ? "" : input.strip().toLowerCase(java.util.Locale.ROOT);
         if (emailMode() ? !key.matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+") : !key.matches("[6-9][0-9]{9}"))
-            throw new IllegalArgumentException(emailMode() ? "Enter a valid email address." : "Enter a valid mobile number.");
+            throw new IllegalArgumentException(emailMode() ? "Enter a valid email address." : "Enter a valid 10-digit Indian mobile number.");
         return key;
     }
 

@@ -1,0 +1,16 @@
+**/.git
+**/.idea
+**/node_modules
+**/dist
+**/.env*
+**/*.env
+**/.mail-auth
+**/.scrape-key
+**/*.pem
+**/*.key
+**/*.p12
+**/*.jks
+**/*.dump
+**/*.log
+ops/backups
+backend/data

@@ -55,7 +55,7 @@ jobs:
     concurrency: production
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: release
       - name: Check required workflows and transfer release

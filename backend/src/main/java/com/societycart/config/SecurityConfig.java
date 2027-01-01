@@ -104,7 +104,7 @@ public class SecurityConfig {
     public SecurityFilterChain h2ConsoleSecurity(HttpSecurity http) throws Exception {
         http.securityMatcher(PathRequest.toH2Console())
                 .authorizeHttpRequests(a -> a.anyRequest().permitAll())
-                .csrf(AbstractHttpConfigurer::disable)
+                .csrf(csrf -> csrf.ignoringRequestMatchers(PathRequest.toH2Console()))
                 .headers(h -> h.frameOptions(f -> f.sameOrigin()));
         return http.build();
     }
